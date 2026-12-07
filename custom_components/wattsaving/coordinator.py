@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import NxcApi, NxcAuthError, NxcError
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, GEARS
+from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 from .mqtt_client import NxcMqtt
 
 _LOGGER = logging.getLogger(__name__)

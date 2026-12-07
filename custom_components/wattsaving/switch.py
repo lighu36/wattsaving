@@ -17,7 +17,7 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:  # noqa: ANN001
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: NxcCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([NxcChargeSwitch(coordinator)])
 

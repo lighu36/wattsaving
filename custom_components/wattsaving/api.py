@@ -50,7 +50,7 @@ def _aes_decrypt(b64: str) -> str:
 
 
 def _sign(enc: str, seq: int, ts: int) -> str:
-    msg = f"{ORIGIN}{enc}{seq}{ts}".encode("utf-8")
+    msg = f"{ORIGIN}{enc}{seq}{ts}".encode()
     return hmac.new(AES_KEY, msg, hashlib.md5).hexdigest()
 
 

@@ -10,8 +10,8 @@ payload 结构见各 decoder（由 SDK 反编译得到）。
 from __future__ import annotations
 
 import logging
-import struct
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import paho.mqtt.client as mqtt
 
@@ -237,13 +237,13 @@ class NxcMqtt:
             try:
                 self._client.loop_stop()
                 self._client.disconnect()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("MQTT 断开时异常: %s", err)
             self._client = None
         self.connected = False
 
     # ---------- 回调 ----------
-    def _on_connect(self, client, userdata, flags, rc):  # noqa: ANN001
+    def _on_connect(self, client, userdata, flags, rc):
         if rc == 0:
             self.connected = True
             client.subscribe(self._topic, 0)
@@ -251,11 +251,11 @@ class NxcMqtt:
         else:
             _LOGGER.warning("MQTT 连接被拒绝 rc=%s", rc)
 
-    def _on_disconnect(self, client, userdata, rc):  # noqa: ANN001
+    def _on_disconnect(self, client, userdata, rc):
         self.connected = False
         _LOGGER.debug("MQTT 断开 rc=%s", rc)
 
-    def _on_message(self, client, userdata, msg):  # noqa: ANN001
+    def _on_message(self, client, userdata, msg):
         import base64
 
         try:

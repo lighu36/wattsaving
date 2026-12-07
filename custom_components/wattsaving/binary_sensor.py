@@ -1,8 +1,9 @@
 """二元传感器：在线、插枪、充电中、故障。"""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -64,7 +65,7 @@ BINARY_SENSORS: tuple[NxcBinaryDescription, ...] = (
 )
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:  # noqa: ANN001
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: NxcCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(NxcBinarySensor(coordinator, desc) for desc in BINARY_SENSORS)
 

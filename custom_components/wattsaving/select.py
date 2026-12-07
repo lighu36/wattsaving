@@ -21,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:  # noqa: ANN001
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     coordinator: NxcCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([NxcGearSelect(coordinator, entry)])
 
@@ -34,7 +34,7 @@ class NxcGearSelect(CoordinatorEntity[NxcCoordinator], SelectEntity):
     _attr_icon = "mdi:speedometer"
     _attr_options = GEARS
 
-    def __init__(self, coordinator: NxcCoordinator, entry) -> None:  # noqa: ANN001
+    def __init__(self, coordinator: NxcCoordinator, entry) -> None:
         super().__init__(coordinator)
         self._entry = entry
         device = (coordinator.data or {}).get("device", {})

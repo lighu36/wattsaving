@@ -17,7 +17,6 @@ from .const import (
     CONF_USERNAME,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
-    NAME,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,14 +85,14 @@ class NxcConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry) -> OptionsFlow:  # noqa: ANN001
+    def async_get_options_flow(config_entry) -> OptionsFlow:
         return NxcOptionsFlow(config_entry)
 
 
 class NxcOptionsFlow(OptionsFlow):
     """调整轮询间隔。"""
 
-    def __init__(self, config_entry) -> None:  # noqa: ANN001
+    def __init__(self, config_entry) -> None:
         self._entry = config_entry
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
