@@ -1,0 +1,53 @@
+"""常量定义。"""
+
+DOMAIN = "wattsaving"
+NAME = "能效充"
+
+CONF_USERNAME = "username"
+CONF_PASSWORD = "password"
+CONF_DEVICE_ID = "device_id"
+CONF_SCAN_INTERVAL = "scan_interval"
+
+DEFAULT_SCAN_INTERVAL = 30
+
+BASE_URL = "https://cloud.quickcharging.cn/api/v1"
+AES_KEY = b"2018201820182018"
+AES_IV = b"2018201820182018"
+ORIGIN = "zb"
+
+# 工作状态（RemoteSignalDataDC.workState）
+WORK_STATES = {
+    0: "空闲",
+    1: "充电中",
+    2: "已完成",
+    3: "已暂停",
+    4: "预约中",
+    5: "启动失败",
+    6: "升级中",
+    7: "故障",
+    99: "暂停服务",
+}
+
+# 设备 status 字段（REST）
+DEVICE_STATUS = {
+    0: "离线",
+    1: "空闲",
+    2: "已插枪",
+    3: "充电中",
+    4: "充电中",
+    5: "已完成",
+    6: "故障",
+    7: "空闲",
+}
+
+# 充电档位（product.gears 索引即 start 的 param，strategy=0 表示按功率）
+GEARS = ["22kW", "7kW", "11kW", "16kW"]
+STRATEGY_POWER = 0
+
+# MQTT 消息类型
+MSG_REMOTE_SIGNAL = 21
+MSG_COLLECT = 22
+MSG_MEASURED = 23
+MSG_BMS = 24
+MSG_CHARGE_START = 43
+MSG_ORDER_UPLOAD = 47

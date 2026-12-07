@@ -1,0 +1,109 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "登录能效充账号",
+        "description": "使用能效充 App 的账号密码登录",
+        "data": {
+          "username": "手机号",
+          "password": "密码"
+        }
+      },
+      "device": {
+        "title": "选择充电桩",
+        "data": {
+          "device_id": "设备"
+        }
+      }
+    },
+    "error": {
+      "auth": "账号或密码错误，或网络不可达",
+      "no_devices": "该账号下没有找到充电桩"
+    },
+    "abort": {
+      "already_configured": "该充电桩已添加"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "轮询设置",
+        "data": {
+          "scan_interval": "刷新间隔（秒）",
+          "gear_index": "默认充电档位（0=22kW 1=7kW 2=11kW 3=16kW）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "工作状态"
+      },
+      "power": {
+        "name": "充电功率"
+      },
+      "voltage": {
+        "name": "输出电压"
+      },
+      "current": {
+        "name": "输出电流"
+      },
+      "charged_amount": {
+        "name": "本次充电量"
+      },
+      "charged_cost": {
+        "name": "本次费用"
+      },
+      "soc": {
+        "name": "电池电量"
+      },
+      "remained_time": {
+        "name": "剩余时间"
+      },
+      "worked_time": {
+        "name": "已充电时长"
+      },
+      "ambient_temp": {
+        "name": "环境温度"
+      },
+      "interface_temp1": {
+        "name": "枪头温度1"
+      },
+      "interface_temp2": {
+        "name": "枪头温度2"
+      },
+      "rssi": {
+        "name": "4G 信号"
+      },
+      "error_code": {
+        "name": "故障码"
+      },
+      "soft_ver": {
+        "name": "固件版本"
+      },
+      "last_login": {
+        "name": "最后上线"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "在线"
+      },
+      "plugged": {
+        "name": "已插枪"
+      },
+      "charging": {
+        "name": "充电中"
+      },
+      "fault": {
+        "name": "故障"
+      }
+    },
+    "select": {
+      "gear": {
+        "name": "充电档位"
+      }
+    }
+  }
+}

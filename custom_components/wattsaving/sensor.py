@@ -1,0 +1,229 @@
+"""传感器。"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import (
+    PERCENTAGE,
+    SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+    EntityCategory,
+    UnitOfElectricCurrent,
+    UnitOfElectricPotential,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from .const import DEVICE_STATUS, DOMAIN, WORK_STATES
+from .coordinator import NxcCoordinator
+
+PARALLEL_UPDATES = 1
+
+
+def _rt(coord: NxcCoordinator) -> dict[str, Any]:
+    return coord.realtime or {}
+
+
+def _calc_current(coord: NxcCoordinator) -> float | None:
+    """设备不上报电流时，用功率/电压估算。"""
+    rt = _rt(coord)
+    power = rt.get("power")
+    voltage = rt.get("voltage")
+    if power and voltage:
+        return round(power * 1000 / voltage, 1)
+    return None
+
+
+@dataclass(frozen=True, kw_only=True)
+class NxcSensorDescription(SensorEntityDescription):
+    """带取值函数的描述。"""
+
+    value_fn: Callable[[NxcCoordinator], Any] = lambda c: None
+
+
+SENSORS: tuple[NxcSensorDescription, ...] = (
+    NxcSensorDescription(
+        key="status",
+        translation_key="status",
+        name="工作状态",
+        icon="mdi:ev-station",
+        value_fn=lambda c: WORK_STATES.get(_rt(c).get("work_state"), None)
+        or DEVICE_STATUS.get((c.data or {}).get("device", {}).get("status")),
+    ),
+    NxcSensorDescription(
+        key="power",
+        translation_key="power",
+        name="充电功率",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        suggested_display_precision=2,
+        value_fn=lambda c: _rt(c).get("power"),
+    ),
+    NxcSensorDescription(
+        key="voltage",
+        translation_key="voltage",
+        name="输出电压",
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=1,
+        value_fn=lambda c: _rt(c).get("voltage"),
+    ),
+    NxcSensorDescription(
+        key="current",
+        translation_key="current",
+        name="输出电流",
+        device_class=SensorDeviceClass.CURRENT,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        suggested_display_precision=1,
+        value_fn=lambda c: _rt(c).get("current") or _calc_current(c),
+    ),
+    NxcSensorDescription(
+        key="charged_amount",
+        translation_key="charged_amount",
+        name="本次充电量",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=3,
+        value_fn=lambda c: _rt(c).get("charged_amount"),
+    ),
+    NxcSensorDescription(
+        key="charged_cost",
+        translation_key="charged_cost",
+        name="本次费用",
+        icon="mdi:currency-cny",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+        value_fn=lambda c: _rt(c).get("charged_cost"),
+    ),
+    NxcSensorDescription(
+        key="soc",
+        translation_key="soc",
+        name="电池电量",
+        device_class=SensorDeviceClass.BATTERY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
+        value_fn=lambda c: _rt(c).get("soc"),
+    ),
+    NxcSensorDescription(
+        key="remained_time",
+        translation_key="remained_time",
+        name="剩余时间",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        value_fn=lambda c: _rt(c).get("remained_time"),
+    ),
+    NxcSensorDescription(
+        key="worked_time",
+        translation_key="worked_time",
+        name="已充电时长",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.SECONDS,
+        value_fn=lambda c: _rt(c).get("worked_time"),
+    ),
+    NxcSensorDescription(
+        key="ambient_temp",
+        translation_key="ambient_temp",
+        name="环境温度",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=lambda c: _rt(c).get("ambient_temp"),
+    ),
+    NxcSensorDescription(
+        key="interface_temp1",
+        translation_key="interface_temp1",
+        name="枪头温度1",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=lambda c: _rt(c).get("interface_temp1"),
+    ),
+    NxcSensorDescription(
+        key="interface_temp2",
+        translation_key="interface_temp2",
+        name="枪头温度2",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        value_fn=lambda c: _rt(c).get("interface_temp2"),
+    ),
+    NxcSensorDescription(
+        key="rssi",
+        translation_key="rssi",
+        name="4G 信号",
+        device_class=SensorDeviceClass.SIGNAL_STRENGTH,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: _rt(c).get("rssi"),
+    ),
+    NxcSensorDescription(
+        key="error_code",
+        translation_key="error_code",
+        name="故障码",
+        icon="mdi:alert-circle-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: _rt(c).get("error_code"),
+    ),
+    NxcSensorDescription(
+        key="soft_ver",
+        translation_key="soft_ver",
+        name="固件版本",
+        icon="mdi:chip",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: (c.data or {}).get("device", {}).get("softVer"),
+    ),
+    NxcSensorDescription(
+        key="last_login",
+        translation_key="last_login",
+        name="最后上线",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: (c.data or {}).get("device", {}).get("lastLogin"),
+    ),
+)
+
+
+async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:  # noqa: ANN001
+    coordinator: NxcCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities(NxcSensor(coordinator, desc) for desc in SENSORS)
+
+
+class NxcSensor(CoordinatorEntity[NxcCoordinator], SensorEntity):
+    """单个传感器。"""
+
+    _attr_has_entity_name = True
+    entity_description: NxcSensorDescription
+
+    def __init__(self, coordinator: NxcCoordinator, description: NxcSensorDescription) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        device = (coordinator.data or {}).get("device", {})
+        self._attr_unique_id = f"{DOMAIN}_{coordinator.device_id}_{description.key}"
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, str(coordinator.device_id))},
+            "name": device.get("alias") or device.get("name") or f"充电桩 {coordinator.device_id}",
+            "manufacturer": "能效充",
+            "model": (device.get("product") or {}).get("alias") or "HQ22 Neo S",
+            "sw_version": str(device.get("softVer") or ""),
+            "serial_number": device.get("name"),
+        }
+
+    @property
+    def native_value(self):
+        return self.entity_description.value_fn(self.coordinator)
