@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -34,6 +35,22 @@ PARALLEL_UPDATES = 1
 
 def _rt(coord: NxcCoordinator) -> dict[str, Any]:
     return coord.realtime or {}
+
+
+def _parse_dt(value: Any) -> datetime | None:
+    """REST 返回的是 ISO 字符串，TIMESTAMP 实体需要 datetime 对象。"""
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError:
+            return None
+        # 设备常回 0001-01-01 表示"从未上线"
+        return parsed if parsed.year > 1970 else None
+    return None
 
 
 def _calc_current(coord: NxcCoordinator) -> float | None:
@@ -195,7 +212,7 @@ SENSORS: tuple[NxcSensorDescription, ...] = (
         name="最后上线",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda c: (c.data or {}).get("device", {}).get("lastLogin"),
+        value_fn=lambda c: _parse_dt((c.data or {}).get("device", {}).get("lastLogin")),
     ),
 )
 
