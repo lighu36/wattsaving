@@ -53,6 +53,12 @@ def _parse_dt(value: Any) -> datetime | None:
     return None
 
 
+def _trade(coord: NxcCoordinator) -> dict[str, Any]:
+    """最近一次充电记录。"""
+    trades = coord.trades or []
+    return trades[0] if trades else {}
+
+
 def _calc_current(coord: NxcCoordinator) -> float | None:
     """设备不上报电流时，用功率/电压估算。"""
     rt = _rt(coord)
@@ -214,6 +220,55 @@ SENSORS: tuple[NxcSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda c: _parse_dt((c.data or {}).get("device", {}).get("lastLogin")),
     ),
+    NxcSensorDescription(
+        key="last_charge_energy",
+        translation_key="last_charge_energy",
+        name="最近一次充电量",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=3,
+        value_fn=lambda c: _trade(c).get("totalEnergy"),
+    ),
+    NxcSensorDescription(
+        key="last_charge_cost",
+        translation_key="last_charge_cost",
+        name="最近一次费用",
+        icon="mdi:currency-cny",
+        suggested_display_precision=2,
+        value_fn=lambda c: _trade(c).get("totalMoney"),
+    ),
+    NxcSensorDescription(
+        key="last_charge_duration",
+        translation_key="last_charge_duration",
+        name="最近一次时长",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        value_fn=lambda c: _trade(c).get("totalTime"),
+    ),
+    NxcSensorDescription(
+        key="last_charge_end",
+        translation_key="last_charge_end",
+        name="最近一次结束时间",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda c: _parse_dt(_trade(c).get("endTime")),
+    ),
+    NxcSensorDescription(
+        key="last_charge_start",
+        translation_key="last_charge_start",
+        name="最近一次开始时间",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: _parse_dt(_trade(c).get("startTime")),
+    ),
+    NxcSensorDescription(
+        key="charge_count",
+        translation_key="charge_count",
+        name="充电次数",
+        icon="mdi:counter",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda c: len(c.trades or []),
+    ),
 )
 
 
@@ -245,3 +300,22 @@ class NxcSensor(CoordinatorEntity[NxcCoordinator], SensorEntity):
     @property
     def native_value(self):
         return self.entity_description.value_fn(self.coordinator)
+
+    @property
+    def extra_state_attributes(self):
+        if self.entity_description.key != "charge_count":
+            return None
+        rows = []
+        for t in (self.coordinator.trades or [])[:10]:
+            rows.append(
+                {
+                    "order": t.get("orderId"),
+                    "start": t.get("startTime"),
+                    "end": t.get("endTime"),
+                    "energy_kwh": t.get("totalEnergy"),
+                    "cost": t.get("totalMoney"),
+                    "minutes": t.get("totalTime"),
+                    "state": t.get("state"),
+                }
+            )
+        return {"records": rows}

@@ -84,6 +84,24 @@
       },
       "last_login": {
         "name": "最后上线"
+      },
+      "last_charge_energy": {
+        "name": "最近一次充电量"
+      },
+      "last_charge_cost": {
+        "name": "最近一次费用"
+      },
+      "last_charge_duration": {
+        "name": "最近一次时长"
+      },
+      "last_charge_end": {
+        "name": "最近一次结束时间"
+      },
+      "last_charge_start": {
+        "name": "最近一次开始时间"
+      },
+      "charge_count": {
+        "name": "充电次数"
       }
     },
     "binary_sensor": {

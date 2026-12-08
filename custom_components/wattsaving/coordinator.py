@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -27,6 +28,9 @@ class NxcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.mqtt: NxcMqtt | None = None
         self._mqtt_creds: tuple[str, str, str] | None = None
         self.gear_index: int = entry.options.get("gear_index", 0)
+        self.trades: list[dict[str, Any]] = []
+        self._trades_ts: float = 0.0
+        self._trades_ttl: float = 300.0  # 充电记录缓存 5 分钟
 
         interval = entry.options.get("scan_interval", DEFAULT_SCAN_INTERVAL)
         super().__init__(
@@ -52,10 +56,27 @@ class NxcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed("设备信息为空")
 
         self.station_id = device.get("stationID")
-        data = {"device": device}
-        if not self.realtime:
-            data.update({})
-        return data
+        await self._async_refresh_trades()
+        return {"device": device, "trades": self.trades, "realtime": self.realtime}
+
+    async def _async_refresh_trades(self, force: bool = False) -> None:
+        """充电记录变化很慢，默认 5 分钟拉一次。"""
+        if not force and time.monotonic() - self._trades_ts < self._trades_ttl:
+            return
+        try:
+            trades = await self.api.get_trades(self.device_id)
+        except NxcError as err:
+            _LOGGER.debug("读取充电记录失败: %s", err)
+            return
+        self.trades = list(trades or [])
+        self._trades_ts = time.monotonic()
+
+    async def async_force_refresh_trades(self) -> None:
+        """按钮触发时强制拉取。"""
+        await self._async_refresh_trades(force=True)
+        self.async_set_updated_data(
+            {"device": (self.data or {}).get("device", {}), "trades": self.trades, "realtime": self.realtime}
+        )
 
     # ---------- MQTT ----------
     async def async_setup_mqtt(self, product_name: str, device_name: str) -> None:

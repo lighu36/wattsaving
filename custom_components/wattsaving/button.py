@@ -62,11 +62,12 @@ class NxcTradesButton(_BaseButton):
 
     async def async_press(self) -> None:
         try:
-            trades = await self.coordinator.api.get_trades(self.coordinator.device_id)
+            await self.coordinator.async_force_refresh_trades()
         except NxcError as err:
             _LOGGER.error("读取充电记录失败: %s", err)
             return
-        count = len(trades or [])
+        trades = self.coordinator.trades or []
+        count = len(trades)
         last = (trades or [{}])[0]
         _LOGGER.info(
             "共 %s 条记录，最近一次：%s kWh / %s 元 / %s 秒",
