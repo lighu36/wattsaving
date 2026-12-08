@@ -66,7 +66,9 @@ class NxcApi:
         self._seq = 0
 
     # ---------- 底层 ----------
-    async def _request(self, method: str, path: str, payload: Any = None, auth: bool = True) -> Any:
+    async def _request(
+        self, method: str, path: str, payload: Any = None, auth: bool = True, _retry: bool = True
+    ) -> Any:
         self._seq += 1
         seq = self._seq
         ts = int(time.time() * 1000)
@@ -100,8 +102,21 @@ class NxcApi:
 
         if ret == 20000:
             return outer.get("data")
-        if ret in (401, 403):
-            raise NxcAuthError(outer.get("msg") or "认证失败")
+
+        msg = str(outer.get("msg") or "")
+        expired = (
+            ret == 50014
+            or "token is expired" in msg
+            or "token expired" in msg
+            or "invalid token" in msg.lower()
+        )
+        if (expired or ret in (401, 403)) and _retry and auth:
+            _LOGGER.info("token 失效 (ret=%s)，重新登录后重试", ret)
+            await self.login()
+            return await self._request(method, path, payload, auth, _retry=False)
+
+        if ret in (401, 403) or expired:
+            raise NxcAuthError(msg or "认证失败")
         raise NxcError(f"接口 {path} 失败: ret={ret} msg={outer.get('msg')}")
 
     # ---------- 业务 ----------
