@@ -54,8 +54,11 @@ def _parse_dt(value: Any) -> datetime | None:
 
 
 def _trade(coord: NxcCoordinator) -> dict[str, Any]:
-    """最近一次充电记录。"""
+    """最近一次**有效**充电记录（跳过 0 电量的空记录）。"""
     trades = coord.trades or []
+    for t in trades:
+        if (t.get("totalEnergy") or 0) > 0:
+            return t
     return trades[0] if trades else {}
 
 
@@ -267,7 +270,7 @@ SENSORS: tuple[NxcSensorDescription, ...] = (
         icon="mdi:counter",
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda c: len(c.trades or []),
+        value_fn=lambda c: sum(1 for t in (c.trades or []) if (t.get("totalEnergy") or 0) > 0),
     ),
 )
 
@@ -306,7 +309,11 @@ class NxcSensor(CoordinatorEntity[NxcCoordinator], SensorEntity):
         if self.entity_description.key != "charge_count":
             return None
         rows = []
-        for t in (self.coordinator.trades or [])[:10]:
+        for t in (self.coordinator.trades or []):
+            if (t.get("totalEnergy") or 0) <= 0:
+                continue
+            if len(rows) >= 10:
+                break
             rows.append(
                 {
                     "order": t.get("orderId"),
