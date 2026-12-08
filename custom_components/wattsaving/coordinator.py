@@ -27,7 +27,7 @@ class NxcCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.realtime: dict[str, Any] = {}
         self.mqtt: NxcMqtt | None = None
         self._mqtt_creds: tuple[str, str, str] | None = None
-        self.gear_index: int = entry.options.get("gear_index", 0)
+        self.gear_index: int = 0  # 由 select 实体通过 RestoreEntity 恢复
         self.trades: list[dict[str, Any]] = []
         self._trades_ts: float = 0.0
         self._trades_ttl: float = 300.0  # 充电记录缓存 5 分钟
