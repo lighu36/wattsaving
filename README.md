@@ -236,6 +236,10 @@ automation:
 
 ---
 
+## 图标来源
+
+`custom_components/wattsaving/brand/` 下的图标取自厂商公开 CDN 的产品图（`oss.quickcharging.cn`），版权归原权利人所有，此处仅用于标识本集成所对接的设备型号。
+
 ## 致谢
 
 协议解析基于对 `com.zzcyi.wattsavingclient` v1.0.44 的静态分析。
