@@ -5,10 +5,10 @@
     "@lighu36"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/lighu36/wattsaving",
+  "documentation": "https://github.com/lighu36/wattsaving-ha",
   "integration_type": "device",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/lighu36/wattsaving/issues",
+  "issue_tracker": "https://github.com/lighu36/wattsaving-ha/issues",
   "loggers": [
     "custom_components.wattsaving"
   ],

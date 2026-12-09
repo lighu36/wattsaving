@@ -77,7 +77,7 @@
 ### 方式一：HACS
 
 1. HACS → 集成 → 右上角 ⋮ → 自定义存储库
-2. 添加 `https://github.com/lighu36/wattsaving`，类别选「集成」
+2. 添加 `https://github.com/lighu36/wattsaving-ha`，类别选「集成」
 3. 搜索「能效充」并安装
 4. **重启 Home Assistant**（不是重载）
 
