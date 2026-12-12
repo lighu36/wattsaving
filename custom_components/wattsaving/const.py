@@ -9,6 +9,7 @@ CONF_DEVICE_ID = "device_id"
 CONF_SCAN_INTERVAL = "scan_interval"
 
 DEFAULT_SCAN_INTERVAL = 30
+GEAR_SCAN_INTERVAL = 5  # 档位单独快速轮询（秒）
 
 BASE_URL = "https://cloud.quickcharging.cn/api/v1"
 AES_KEY = b"2018201820182018"
