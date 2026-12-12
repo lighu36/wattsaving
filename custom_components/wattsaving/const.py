@@ -40,9 +40,16 @@ DEVICE_STATUS = {
     7: "空闲",
 }
 
-# 充电档位（product.gears 索引即 start 的 param，strategy=0 表示按功率）
+# 充电档位：索引即 /devices/{id}/config 里 number=30 的 value
+# App 实测：value=0→22kW, 1→7kW, 2→11kW, 3→16kW
 GEARS = ["22kW", "7kW", "11kW", "16kW"]
 STRATEGY_POWER = 0
+
+# /devices/{id}/config 参数号（App v1.0.44 抓包确认）
+CONFIG_CMD_SET = 1        # cmd=1 写入
+CONFIG_CMD_GET = 2        # cmd=2 读取
+CONFIG_NUM_STRATEGY = 1   # 充电策略，写档位时固定带 value=0
+CONFIG_NUM_GEAR = 30      # 功率档位，value = GEARS 索引
 
 # MQTT 消息类型
 MSG_REMOTE_SIGNAL = 21

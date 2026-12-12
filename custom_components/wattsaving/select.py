@@ -1,9 +1,12 @@
 """充电档位选择。
 
-能效充 App 的档位不是"运行中调速"，而是**启动充电时下发的参数**：
-`POST /devices/{id}/start` body = {plug, strategy:0, param:档位索引}
+能效充 App 的档位通过配置参数下发（App v1.0.44 抓包确认）：
 
-所以这里只保存档位，真正生效在「充电」开关打开时。
+    POST /devices/{id}/config
+    {"cmd":1,"params":[{"number":1,"value":0},{"number":30,"value":<idx>}]}
+
+idx 即 GEARS 索引：0=22kW, 1=7kW, 2=11kW, 3=16kW。
+写入后可用 cmd=2 读回真实值。
 
 注意：档位只存在内存 + RestoreEntity，**不写 config entry options**，
 否则会触发集成重载，导致所有实体瞬间变为不可用。
@@ -18,6 +21,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import NxcError
 from .const import DOMAIN, GEARS
 from .coordinator import NxcCoordinator
 
@@ -64,6 +68,19 @@ class NxcGearSelect(CoordinatorEntity[NxcCoordinator], SelectEntity, RestoreEnti
     async def async_select_option(self, option: str) -> None:
         if option not in GEARS:
             return
-        self.coordinator.gear_index = GEARS.index(option)
+        idx = GEARS.index(option)
+        try:
+            await self.coordinator.api.set_gear(self.coordinator.device_id, idx)
+        except NxcError as err:
+            _LOGGER.error("设置充电档位失败: %s", err)
+            raise
+        # 读回设备真实档位，读不到就沿用本次设定值
+        try:
+            real = await self.coordinator.api.get_gear(self.coordinator.device_id)
+            if isinstance(real, int) and 0 <= real < len(GEARS):
+                idx = real
+        except NxcError as err:
+            _LOGGER.debug("读回档位失败: %s", err)
+        self.coordinator.gear_index = idx
         self.async_write_ha_state()
-        _LOGGER.info("充电档位已设为 %s（param=%s），下次启动充电生效", option, self.coordinator.gear_index)
+        _LOGGER.info("充电档位已设为 %s（value=%s）", GEARS[idx], idx)

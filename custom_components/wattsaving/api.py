@@ -19,7 +19,16 @@ import aiohttp
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-from .const import AES_IV, AES_KEY, BASE_URL, ORIGIN
+from .const import (
+    AES_IV,
+    AES_KEY,
+    BASE_URL,
+    CONFIG_CMD_GET,
+    CONFIG_CMD_SET,
+    CONFIG_NUM_GEAR,
+    CONFIG_NUM_STRATEGY,
+    ORIGIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,6 +61,26 @@ def _aes_decrypt(b64: str) -> str:
 def _sign(enc: str, seq: int, ts: int) -> str:
     msg = f"{ORIGIN}{enc}{seq}{ts}".encode()
     return hmac.new(AES_KEY, msg, hashlib.md5).hexdigest()
+
+
+def _extract_number(data: Any, number: int) -> int | None:
+    """从 cmd=2 响应里取指定 number 的 value，兼容多种嵌套结构。"""
+    if isinstance(data, list):
+        for item in data:
+            found = _extract_number(item, number)
+            if found is not None:
+                return found
+        return None
+    if not isinstance(data, dict):
+        return None
+    if data.get("number") == number and isinstance(data.get("value"), int):
+        return data["value"]
+    for key in ("params", "configs", "data", "list", "items"):
+        if key in data:
+            found = _extract_number(data[key], number)
+            if found is not None:
+                return found
+    return None
 
 
 class NxcApi:
@@ -166,6 +195,42 @@ class NxcApi:
 
     async def start_charge(self, did: int, plug: int = 0, strategy: int = 0, param: int = 0) -> None:
         await self._request("POST", f"/devices/{did}/start", {"plug": plug, "strategy": strategy, "param": param})
+
+    # ---------- 配置参数（/devices/{id}/config）----------
+    async def get_config(self, did: int, numbers: list[int]) -> Any:
+        """读取配置参数。cmd=2。"""
+        return await self._request(
+            "POST",
+            f"/devices/{did}/config",
+            {"cmd": CONFIG_CMD_GET, "params": [{"number": n} for n in numbers]},
+        )
+
+    async def set_config(self, did: int, params: list[dict[str, Any]]) -> Any:
+        """写入配置参数。cmd=1。"""
+        return await self._request(
+            "POST",
+            f"/devices/{did}/config",
+            {"cmd": CONFIG_CMD_SET, "params": params},
+        )
+
+    async def set_gear(self, did: int, value: int) -> Any:
+        """设置功率档位。value 为 GEARS 索引（0=22kW 1=7kW 2=11kW 3=16kW）。
+
+        App 实测请求体：
+        {"cmd":1,"params":[{"number":1,"value":0},{"number":30,"value":<idx>}]}
+        """
+        return await self.set_config(
+            did,
+            [
+                {"number": CONFIG_NUM_STRATEGY, "value": 0},
+                {"number": CONFIG_NUM_GEAR, "value": value},
+            ],
+        )
+
+    async def get_gear(self, did: int) -> int | None:
+        """读取当前功率档位，返回 GEARS 索引；读不到返回 None。"""
+        data = await self.get_config(did, [CONFIG_NUM_GEAR])
+        return _extract_number(data, CONFIG_NUM_GEAR)
 
     async def stop_charge(self, did: int, plug: int = 0, reason: int = 1) -> None:
         await self._request("POST", f"/devices/{did}/stop", {"plug": plug, "reason": reason})
